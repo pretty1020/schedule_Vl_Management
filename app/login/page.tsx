@@ -51,6 +51,9 @@ export default async function LoginPage({
 
   const showDemo = process.env.EMAIL_DEV_MODE === "true";
   const demoPassword = showDemo ? (process.env.SEED_USER_PASSWORD ?? null) : null;
+  const demoAdminPassword = showDemo
+    ? (process.env.ADMIN_PASSWORD ?? process.env.SEED_USER_PASSWORD ?? null)
+    : null;
 
   return (
     <main className="relative min-h-full overflow-hidden">
@@ -126,7 +129,11 @@ export default async function LoginPage({
             Use your work email. Leave and swap updates also go to the personal email on your profile when notifications
             are enabled.
           </p>
-          <LoginForm callbackUrl={callbackUrl} demoPassword={demoPassword} />
+          <LoginForm
+            callbackUrl={callbackUrl}
+            demoPassword={demoPassword}
+            demoAdminPassword={demoAdminPassword}
+          />
         </section>
       </div>
     </main>

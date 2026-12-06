@@ -19,7 +19,7 @@ export async function createUserAction(formData: FormData) {
       role: z.enum(ROLES),
       lobId: z.string().optional(),
       teamId: z.string().optional(),
-      password: z.string().min(12).max(200),
+      password: z.string().min(8).max(200),
       isTeamLead: z.coerce.boolean().optional(),
     })
     .parse({

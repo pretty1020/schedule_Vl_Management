@@ -4,7 +4,7 @@ Shared password for every seeded user comes from `SEED_USER_PASSWORD` in your lo
 
 | Work email | Role | Home |
 | --- | --- | --- |
-| `admin@wfm.local` | Admin | `/admin/users` |
+| `support@wfmcommons.com` | Admin (`ADMIN_PASSWORD`) | `/admin/users` |
 | `scheduler.care@wfm.local` | Scheduler (Care) | `/console/dashboard` |
 | `scheduler.sales@wfm.local` | Scheduler (Sales) | `/console/dashboard` |
 | `lead.care@wfm.local` | Ops leader (Care) | `/console/dashboard` |

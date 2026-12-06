@@ -96,8 +96,8 @@ export default async function UsersPage({
                 ))}
               </TextSelect>
             </Field>
-            <Field label="Temporary password" hint="Minimum 12 characters">
-              <TextInput name="password" type="password" required minLength={12} />
+            <Field label="Temporary password" hint="Minimum 8 characters">
+              <TextInput name="password" type="password" required minLength={8} />
             </Field>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="isTeamLead" />

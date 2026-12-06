@@ -106,9 +106,14 @@ async function main() {
   if (password.length < 12) {
     throw new Error("Set SEED_USER_PASSWORD to at least 12 characters before seeding.");
   }
+  const adminPassword = process.env.ADMIN_PASSWORD ?? password;
+  if (adminPassword.length < 8) {
+    throw new Error("Set ADMIN_PASSWORD (or SEED_USER_PASSWORD) to at least 8 characters.");
+  }
 
   const prisma = createPrismaClient(process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL);
   const passwordHash = await hashPassword(password);
+  const adminPasswordHash = await hashPassword(adminPassword);
   const now = new Date();
 
   const siteId = randomUUID();
@@ -469,7 +474,7 @@ async function main() {
   }
 
   const people = [
-    { id: adminId, employeeId: "ADM001", name: "WFM Admin", email: "admin@wfm.local", role: "ADMIN" as const, lobId: null, teamId: null, supervisorId: null, isTeamLead: false },
+    { id: adminId, employeeId: "ADM001", name: "WFM Admin", email: "support@wfmcommons.com", role: "ADMIN" as const, lobId: null, teamId: null, supervisorId: null, isTeamLead: false },
     {
       id: directorId,
       employeeId: "DIR-MNL",
@@ -628,7 +633,10 @@ async function main() {
     })),
   });
   await prisma.credential.createMany({
-    data: people.map((person) => ({ userId: person.id, passwordHash })),
+    data: people.map((person) => ({
+      userId: person.id,
+      passwordHash: person.role === "ADMIN" ? adminPasswordHash : passwordHash,
+    })),
   });
   await prisma.userScope.createMany({
     data: [

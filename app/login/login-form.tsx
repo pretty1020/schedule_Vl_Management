@@ -53,9 +53,11 @@ const initialState: LoginState = { error: null };
 export function LoginForm({
   callbackUrl,
   demoPassword,
+  demoAdminPassword,
 }: {
   callbackUrl: string | null;
   demoPassword?: string | null;
+  demoAdminPassword?: string | null;
 }) {
   const [state, formAction] = useActionState(credentialsLogin, initialState);
 
@@ -99,6 +101,13 @@ export function LoginForm({
               <p className="mt-1 text-sm text-muted">
                 Shared password{" "}
                 <span className="font-mono font-semibold text-navy">{demoPassword}</span>
+                {demoAdminPassword && demoAdminPassword !== demoPassword ? (
+                  <>
+                    {" "}
+                    · Admin uses{" "}
+                    <span className="font-mono font-semibold text-navy">{demoAdminPassword}</span>
+                  </>
+                ) : null}
               </p>
               <p className="mt-1 text-xs text-muted">Click an account to sign in instantly.</p>
             </div>
@@ -111,7 +120,13 @@ export function LoginForm({
               <li key={account.email}>
                 <form action={formAction}>
                   <input type="hidden" name="email" value={account.email} />
-                  <input type="hidden" name="password" value={demoPassword} />
+                  <input
+                    type="hidden"
+                    name="password"
+                    value={
+                      account.role === "ADMIN" ? (demoAdminPassword ?? demoPassword) : demoPassword
+                    }
+                  />
                   <input type="hidden" name="callbackUrl" value={account.landsOn} />
                   <DemoSubmit
                     label={account.label}

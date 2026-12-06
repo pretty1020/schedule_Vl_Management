@@ -7,7 +7,7 @@ export type DemoAccount = {
 
 export const DEMO_ACCOUNTS: DemoAccount[] = [
   {
-    email: "admin@wfm.local",
+    email: "support@wfmcommons.com",
     label: "Admin",
     role: "ADMIN",
     landsOn: "/admin/users",

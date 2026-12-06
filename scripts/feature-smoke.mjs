@@ -13,8 +13,10 @@ const env = Object.fromEntries(
 
 const base = "http://localhost:3000";
 const password = env.SEED_USER_PASSWORD;
+const adminPassword = env.ADMIN_PASSWORD || password;
+const adminEmail = env.ADMIN_EMAIL || "support@wfmcommons.com";
 
-async function login(email) {
+async function login(email, loginPassword = password) {
   const jar = new Map();
   const store = (res) => {
     const raw = typeof res.headers.getSetCookie === "function" ? res.headers.getSetCookie() : [];
@@ -31,7 +33,13 @@ async function login(email) {
   const loginRes = await fetch(`${base}/api/auth/callback/credentials`, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", cookie: cookie() },
-    body: new URLSearchParams({ csrfToken, email, password, callbackUrl: "/", json: "true" }),
+    body: new URLSearchParams({
+      csrfToken,
+      email,
+      password: loginPassword,
+      callbackUrl: "/",
+      json: "true",
+    }),
     redirect: "manual",
   });
   store(loginRes);
@@ -49,7 +57,7 @@ const agent = await login("a001@wfm.local");
 const lead = await login("lead.care@wfm.local");
 const scheduler = await login("scheduler.care@wfm.local");
 const director = await login("director@wfm.local");
-const admin = await login("admin@wfm.local");
+const admin = await login(adminEmail, adminPassword);
 
 const results = [
   await check(agent, "/profile", ["My profile", "Supervisor", "Care Lead"]),

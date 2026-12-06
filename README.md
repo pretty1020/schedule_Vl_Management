@@ -29,7 +29,7 @@ See [DEMO_CREDENTIALS.md](./DEMO_CREDENTIALS.md). Every seeded user shares `SEED
 
 | Work email | Role | Lands on |
 | --- | --- | --- |
-| `admin@wfm.local` | Admin | `/admin/users` |
+| `support@wfmcommons.com` | Admin | `/admin/users` |
 | `scheduler.care@wfm.local` | Scheduler, Care | `/console/dashboard` |
 | `scheduler.sales@wfm.local` | Scheduler, Sales | `/console/dashboard` |
 | `lead.care@wfm.local` | Ops leader, Care | `/console/dashboard` |
