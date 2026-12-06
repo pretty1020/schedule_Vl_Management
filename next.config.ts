@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  output: "standalone",
+  // Screens are per-user. Cache Components stay off until a public shell is worth prerendering.
   turbopack: {
     rules: {
       "*.css": {

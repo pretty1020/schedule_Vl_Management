@@ -1,0 +1,1119 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../generated/prisma"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum Role {
+  AGENT
+  OPS_TEAM_LEAD
+  OPS_MANAGER
+  OPS_LEADER
+  DIRECTOR
+  SCHEDULER
+  WFM_LEADER
+  ADMIN
+
+  @@map("role")
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+
+  @@map("user_status")
+}
+
+enum ShiftType {
+  WORK
+  RDO
+  HOLIDAY
+  LEAVE
+
+  @@map("shift_type")
+}
+
+enum ShiftBucket {
+  OPENER
+  MID
+  CLOSER
+  NONE
+
+  @@map("shift_bucket")
+}
+
+enum ShiftSource {
+  UPLOAD
+  MANUAL
+  SWAP
+
+  @@map("shift_source")
+}
+
+enum UploadKind {
+  SCHEDULE
+  OVER_UNDER
+  USER_IMPORT
+
+  @@map("upload_kind")
+}
+
+enum UploadStatus {
+  PENDING
+  VALIDATED
+  COMMITTED
+  REJECTED
+  ROLLED_BACK
+  FAILED
+
+  @@map("upload_status")
+}
+
+enum UploadRowStatus {
+  VALID
+  ERROR
+
+  @@map("upload_row_status")
+}
+
+enum AllocationMode {
+  AUTO
+  OVERRIDDEN
+
+  @@map("allocation_mode")
+}
+
+enum LeaveRequestStatus {
+  PENDING
+  AWAITING_SUPERVISOR
+  AWAITING_OPS
+  AWAITING_SCHEDULER
+  AWAITING_DIRECTOR
+  APPROVED
+  REJECTED
+  CANCELLED
+  WAITLISTED
+  EXPIRED
+
+  @@map("leave_request_status")
+}
+
+enum BalanceLedgerReason {
+  ACCRUAL
+  RESERVE
+  RELEASE
+  APPROVAL
+  CANCELLATION
+  ADJUSTMENT
+  EXPIRY
+
+  @@map("balance_ledger_reason")
+}
+
+enum SwapKind {
+  SHIFT
+  RDO
+
+  @@map("swap_kind")
+}
+
+enum SwapStatus {
+  PENDING
+  AWAITING_OPS
+  AWAITING_SCHEDULER
+  AWAITING_DIRECTOR
+  APPROVED
+  REJECTED
+  CANCELLED
+  EXPIRED
+
+  @@map("swap_status")
+}
+
+enum ScheduleChangeStatus {
+  PENDING
+  AWAITING_OPS
+  AWAITING_SCHEDULER
+  AWAITING_DIRECTOR
+  APPROVED
+  REJECTED
+  CANCELLED
+
+  @@map("schedule_change_status")
+}
+
+enum NotificationChannel {
+  EMAIL
+  IN_APP
+
+  @@map("notification_channel")
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENDING
+  SENT
+  DELIVERED
+  BOUNCED
+  COMPLAINED
+  FAILED
+  SUPPRESSED
+
+  @@map("notification_status")
+}
+
+// ---------------------------------------------------------------------------
+// Organization and identity
+// ---------------------------------------------------------------------------
+
+model Site {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  name      String
+  timezone  String    @default("Asia/Manila")
+  active    Boolean   @default(true)
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  lobs              Lob[]
+  teams             Team[]
+  users             User[]
+  scopes            UserScope[]
+  bucketRules       BucketRule[]
+  leaveTypes        LeaveType[]
+  leavePolicies     LeavePolicy[]
+  peakSeasons       PeakSeasonWindow[]
+  accrualRules      AccrualRule[]
+  blackouts         BlackoutDate[]
+  holidays          Holiday[]
+  uploadBatches     UploadBatch[]
+  shiftAssignments  ShiftAssignment[]
+  overUnderEntries  OverUnderEntry[]
+  staffing          StaffingActivation[]
+  allocations       DailyVLAllocation[]
+  leaveRequests     LeaveRequest[]
+  leaveRequestDates LeaveRequestDate[]
+  swaps             ShiftSwapRequest[]
+  scheduleChanges   ScheduleChangeRequest[]
+  settings          SystemSetting[]
+  emailTemplates    EmailTemplate[]
+  auditLogs         AuditLog[]
+
+  @@map("sites")
+}
+
+model Lob {
+  id        String    @id @default(cuid())
+  siteId    String    @map("site_id")
+  code      String
+  name      String
+  active    Boolean   @default(true)
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  site             Site                 @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  teams            Team[]
+  users            User[]
+  scopes           UserScope[]
+  bucketRules      BucketRule[]
+  leavePolicies    LeavePolicy[]
+  peakSeasons      PeakSeasonWindow[]
+  accrualRules     AccrualRule[]
+  blackouts        BlackoutDate[]
+  holidays         Holiday[]
+  uploadBatches    UploadBatch[]
+  shiftAssignments ShiftAssignment[]
+  overUnderEntries OverUnderEntry[]
+  staffing         StaffingActivation[]
+  allocations      DailyVLAllocation[]
+  leaveRequests    LeaveRequest[]
+  swaps            ShiftSwapRequest[]
+  scheduleChanges  ScheduleChangeRequest[]
+
+  @@unique([siteId, code], map: "lobs_site_code_key")
+  @@index([siteId], map: "lobs_site_id_idx")
+  @@map("lobs")
+}
+
+model Team {
+  id        String    @id @default(cuid())
+  siteId    String    @map("site_id")
+  lobId     String    @map("lob_id")
+  code      String
+  name      String
+  active    Boolean   @default(true)
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  site             Site              @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  lob              Lob               @relation(fields: [lobId], references: [id], onDelete: Restrict)
+  users            User[]
+  scopes           UserScope[]
+  shiftAssignments ShiftAssignment[]
+  leaveRequests    LeaveRequest[]
+  scheduleChanges  ScheduleChangeRequest[]
+
+  @@unique([lobId, code], map: "teams_lob_code_key")
+  @@index([siteId], map: "teams_site_id_idx")
+  @@index([lobId], map: "teams_lob_id_idx")
+  @@map("teams")
+}
+
+/// Work email. The Prisma field is `email` because the Auth.js adapter requires that name.
+model User {
+  id            String     @id @default(cuid())
+  employeeId    String     @map("employee_id")
+  name          String
+  email         String     @unique @map("work_email")
+  emailVerified DateTime?  @map("email_verified")
+  image         String?
+  personalEmail String?    @unique @map("personal_email")
+  role          Role
+  status        UserStatus @default(ACTIVE)
+  siteId        String     @map("site_id")
+  lobId         String?    @map("lob_id")
+  teamId        String?    @map("team_id")
+  supervisorId  String?    @map("supervisor_id")
+  jobTitle      String?    @map("job_title")
+  isTeamLead    Boolean    @default(false) @map("is_team_lead")
+  hireDate      DateTime?  @db.Date @map("hire_date")
+  timezone      String?
+  deletedAt     DateTime?  @map("deleted_at")
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+
+  site          Site  @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  lob           Lob?  @relation(fields: [lobId], references: [id], onDelete: Restrict)
+  team          Team? @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  supervisor    User? @relation("UserSupervisor", fields: [supervisorId], references: [id], onDelete: SetNull)
+  directReports User[] @relation("UserSupervisor")
+
+  credential              Credential?
+  accounts                Account[]
+  sessions                Session[]
+  scopes                  UserScope[]
+  uploadedBatches         UploadBatch[]             @relation("BatchUploader")
+  shiftAssignments        ShiftAssignment[]
+  shiftRevisions          ShiftAssignmentRevision[] @relation("RevisionActor")
+  leaveRequests           LeaveRequest[]            @relation("LeaveRequester")
+  leaveDecisions          LeaveRequest[]            @relation("LeaveDecisionBy")
+  leaveRequestDates       LeaveRequestDate[]
+  balances                LeaveBalance[]
+  ledgerEntries           LeaveBalanceLedger[]      @relation("LedgerSubject")
+  ledgerActions           LeaveBalanceLedger[]      @relation("LedgerActor")
+  swapsRequested          ShiftSwapRequest[]        @relation("SwapRequester")
+  swapsReceived           ShiftSwapRequest[]        @relation("SwapCounterpart")
+  swapsDecided            ShiftSwapRequest[]        @relation("SwapDecisionBy")
+  scheduleChanges         ScheduleChangeRequest[]   @relation("ScheduleChangeRequester")
+  scheduleChangesDecided  ScheduleChangeRequest[]   @relation("ScheduleChangeDecisionBy")
+  notifications           Notification[]
+  notificationPreferences NotificationPreference[]
+  auditLogs               AuditLog[]                @relation("AuditActor")
+  allocationsOverridden   DailyVLAllocation[]       @relation("AllocationOverrider")
+  allocationsLocked       DailyVLAllocation[]       @relation("AllocationLocker")
+  blackoutsCreated        BlackoutDate[]            @relation("BlackoutCreator")
+  holidaysCreated         Holiday[]                 @relation("HolidayCreator")
+  settingsUpdated         SystemSetting[]           @relation("SettingEditor")
+  templatesUpdated        EmailTemplate[]           @relation("TemplateEditor")
+
+  @@unique([siteId, employeeId], map: "users_site_employee_key")
+  @@index([siteId, role, status], map: "users_site_role_status_idx")
+  @@index([lobId, teamId], map: "users_lob_team_idx")
+  @@index([supervisorId], map: "users_supervisor_idx")
+  @@map("users")
+}
+
+model Credential {
+  userId            String   @id @map("user_id")
+  passwordHash      String   @map("password_hash")
+  passwordUpdatedAt DateTime @default(now()) @map("password_updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("credentials")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String  @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId], map: "accounts_provider_account_key")
+  @@index([userId], map: "accounts_user_id_idx")
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "sessions_user_id_idx")
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token], map: "verification_tokens_identifier_token_key")
+  @@map("verification_tokens")
+}
+
+model UserScope {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  siteId    String   @map("site_id")
+  lobId     String?  @map("lob_id")
+  teamId    String?  @map("team_id")
+  lobKey    String   @map("lob_key")
+  teamKey   String   @map("team_key")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  site Site  @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  lob  Lob?  @relation(fields: [lobId], references: [id], onDelete: Restrict)
+  team Team? @relation(fields: [teamId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, siteId, lobKey, teamKey], map: "user_scopes_scope_key")
+  @@index([siteId, lobId, teamId], map: "user_scopes_target_idx")
+  @@map("user_scopes")
+}
+
+// ---------------------------------------------------------------------------
+// Policy, calendars, balances
+// ---------------------------------------------------------------------------
+
+model BucketRule {
+  id                   String      @id @default(cuid())
+  siteId               String      @map("site_id")
+  lobId                String?     @map("lob_id")
+  scopeKey             String      @map("scope_key")
+  bucket               ShiftBucket
+  shiftStartFromMinute Int         @map("shift_start_from_minute")
+  shiftStartToMinute   Int         @map("shift_start_to_minute")
+  coverageStartMinute  Int         @map("coverage_start_minute")
+  coverageEndMinute    Int         @map("coverage_end_minute")
+  active               Boolean     @default(true)
+  createdAt            DateTime    @default(now()) @map("created_at")
+  updatedAt            DateTime    @updatedAt @map("updated_at")
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  lob  Lob? @relation(fields: [lobId], references: [id], onDelete: Restrict)
+
+  @@unique([siteId, scopeKey, bucket], map: "bucket_rules_one_active", where: raw("active = true AND bucket <> 'NONE'"))
+  @@index([siteId, lobId, active], map: "bucket_rules_lookup_idx")
+  @@map("bucket_rules")
+}
+
+model LeaveType {
+  id                 String  @id @default(cuid())
+  siteId             String  @map("site_id")
+  code               String
+  name               String
+  paid               Boolean @default(true)
+  requiresAllocation Boolean @default(true) @map("requires_allocation")
+  active             Boolean @default(true)
+  color              String?
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  site         Site                 @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  policies     LeavePolicy[]
+  peakSeasons  PeakSeasonWindow[]
+  accrualRules AccrualRule[]
+  balances     LeaveBalance[]
+  ledger       LeaveBalanceLedger[]
+  requests     LeaveRequest[]
+  allocations  DailyVLAllocation[]
+
+  @@unique([siteId, code], map: "leave_types_site_code_key")
+  @@map("leave_types")
+}
+
+model LeavePolicy {
+  id                           String   @id @default(cuid())
+  siteId                       String   @map("site_id")
+  lobId                        String?  @map("lob_id")
+  scopeKey                     String   @map("scope_key")
+  leaveTypeId                  String   @map("leave_type_id")
+  minNoticeDays                Int      @default(3) @map("min_notice_days")
+  maxConsecutiveDays           Int?     @map("max_consecutive_days")
+  maxPerMonth                  Int?     @map("max_per_month")
+  autoApprove                  Boolean  @default(false) @map("auto_approve")
+  waitlistEnabled              Boolean  @default(true) @map("waitlist_enabled")
+  allowOnRdo                   Boolean  @default(false) @map("allow_on_rdo")
+  allowOnHoliday               Boolean  @default(false) @map("allow_on_holiday")
+  priorityBySeniority          Boolean  @default(false) @map("priority_by_seniority")
+  maxOnLeavePerTeamBucket      Int?     @map("max_on_leave_per_team_bucket")
+  maxTeamLeadsOnLeavePerBucket Int?     @map("max_team_leads_on_leave_per_bucket")
+  approvalSlaHours             Int      @default(24) @map("approval_sla_hours")
+  escalationHours              Int      @default(48) @map("escalation_hours")
+  active                       Boolean  @default(true)
+  createdAt                    DateTime @default(now()) @map("created_at")
+  updatedAt                    DateTime @updatedAt @map("updated_at")
+
+  site      Site      @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  lob       Lob?      @relation(fields: [lobId], references: [id], onDelete: Restrict)
+  leaveType LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+
+  @@unique([siteId, scopeKey, leaveTypeId], map: "leave_policies_one_active", where: raw("active = true"))
+  @@index([leaveTypeId], map: "leave_policies_type_idx")
+  @@map("leave_policies")
+}
+
+model PeakSeasonWindow {
+  id                  String   @id @default(cuid())
+  siteId              String   @map("site_id")
+  lobId               String?  @map("lob_id")
+  scopeKey            String   @map("scope_key")
+  leaveTypeId         String   @map("leave_type_id")
+  name                String
+  startsOn            DateTime @db.Date @map("starts_on")
+  endsOn              DateTime @db.Date @map("ends_on")
+  maxConsecutiveDays  Int?     @map("max_consecutive_days")
+  maxPerMonth         Int?     @map("max_per_month")
+  minNoticeDays       Int?     @map("min_notice_days")
+  priorityBySeniority Boolean  @default(true) @map("priority_by_seniority")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  site      Site      @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  lob       Lob?      @relation(fields: [lobId], references: [id], onDelete: Restrict)
+  leaveType LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+
+  @@index([siteId, leaveTypeId, startsOn, endsOn], map: "peak_seasons_window_idx")
+  @@map("peak_season_windows")
+}
+
+model AccrualRule {
+  id                String   @id @default(cuid())
+  siteId            String   @map("site_id")
+  lobId             String?  @map("lob_id")
+  scopeKey          String   @map("scope_key")
+  leaveTypeId       String   @map("leave_type_id")
+  amountPerMonth    Decimal  @db.Decimal(6, 2) @map("amount_per_month")
+  accrualDayOfMonth Int      @default(1) @map("accrual_day_of_month")
+  maxBalance        Decimal? @db.Decimal(8, 2) @map("max_balance")
+  prorateOnHire     Boolean  @default(true) @map("prorate_on_hire")
+  active            Boolean  @default(true)
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  site      Site      @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  lob       Lob?      @relation(fields: [lobId], references: [id], onDelete: Restrict)
+  leaveType LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+
+  @@unique([siteId, scopeKey, leaveTypeId], map: "accrual_rules_one_active", where: raw("active = true"))
+  @@map("accrual_rules")
+}
+
+/// Available days = accrued + adjustment - used - pending.
+model LeaveBalance {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  leaveTypeId String   @map("leave_type_id")
+  year        Int
+  accrued     Decimal  @default(0) @db.Decimal(8, 2)
+  used        Decimal  @default(0) @db.Decimal(8, 2)
+  pending     Decimal  @default(0) @db.Decimal(8, 2)
+  adjustment  Decimal  @default(0) @db.Decimal(8, 2)
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  leaveType LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, leaveTypeId, year], map: "leave_balances_user_type_year_key")
+  @@map("leave_balances")
+}
+
+model LeaveBalanceLedger {
+  id           String              @id @default(cuid())
+  userId       String              @map("user_id")
+  leaveTypeId  String              @map("leave_type_id")
+  year         Int
+  delta        Decimal             @db.Decimal(8, 2)
+  reason       BalanceLedgerReason
+  note         String?
+  balanceAfter Decimal?            @db.Decimal(8, 2) @map("balance_after")
+  actorId      String?             @map("actor_id")
+  requestId    String?             @map("request_id")
+  createdAt    DateTime            @default(now()) @map("created_at")
+
+  user      User          @relation("LedgerSubject", fields: [userId], references: [id], onDelete: Restrict)
+  actor     User?         @relation("LedgerActor", fields: [actorId], references: [id], onDelete: Restrict)
+  leaveType LeaveType     @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  request   LeaveRequest? @relation(fields: [requestId], references: [id], onDelete: Restrict)
+
+  @@index([userId, leaveTypeId, year, createdAt], map: "leave_ledger_user_idx")
+  @@index([requestId], map: "leave_ledger_request_idx")
+  @@map("leave_balance_ledger")
+}
+
+model BlackoutDate {
+  id          String    @id @default(cuid())
+  siteId      String    @map("site_id")
+  lobId       String?   @map("lob_id")
+  scopeKey    String    @map("scope_key")
+  date        DateTime  @db.Date
+  reason      String
+  createdById String    @map("created_by_id")
+  deletedAt   DateTime? @map("deleted_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  site      Site @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  lob       Lob? @relation(fields: [lobId], references: [id], onDelete: Restrict)
+  createdBy User @relation("BlackoutCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([siteId, scopeKey, date], map: "blackouts_one_live", where: raw("deleted_at IS NULL"))
+  @@index([siteId, date], map: "blackouts_site_date_idx")
+  @@map("blackout_dates")
+}
+
+model Holiday {
+  id          String    @id @default(cuid())
+  siteId      String    @map("site_id")
+  lobId       String?   @map("lob_id")
+  scopeKey    String    @map("scope_key")
+  date        DateTime  @db.Date
+  name        String
+  createdById String    @map("created_by_id")
+  deletedAt   DateTime? @map("deleted_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  site      Site @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  lob       Lob? @relation(fields: [lobId], references: [id], onDelete: Restrict)
+  createdBy User @relation("HolidayCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([siteId, scopeKey, date], map: "holidays_one_live", where: raw("deleted_at IS NULL"))
+  @@index([siteId, date], map: "holidays_site_date_idx")
+  @@map("holidays")
+}
+
+// ---------------------------------------------------------------------------
+// Uploads, schedules, staffing
+// ---------------------------------------------------------------------------
+
+model UploadBatch {
+  id                String       @id @default(cuid())
+  kind              UploadKind
+  status            UploadStatus @default(PENDING)
+  siteId            String       @map("site_id")
+  lobId             String?      @map("lob_id")
+  fileName          String       @map("file_name")
+  storageKey        String?      @map("storage_key")
+  contentType       String?      @map("content_type")
+  byteSize          Int?         @map("byte_size")
+  checksumSha256    String?      @map("checksum_sha256")
+  uploadedById      String       @map("uploaded_by_id")
+  supersedesBatchId String?      @map("supersedes_batch_id")
+  rowCount          Int          @default(0) @map("row_count")
+  errorCount        Int          @default(0) @map("error_count")
+  errorReport       Json?        @map("error_report")
+  committedAt       DateTime?    @map("committed_at")
+  rolledBackAt      DateTime?    @map("rolled_back_at")
+  rejectedAt        DateTime?    @map("rejected_at")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+
+  site             Site                      @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  lob              Lob?                      @relation(fields: [lobId], references: [id], onDelete: Restrict)
+  uploadedBy       User                      @relation("BatchUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  supersedes       UploadBatch?              @relation("BatchLineage", fields: [supersedesBatchId], references: [id], onDelete: SetNull)
+  supersededBy     UploadBatch[]             @relation("BatchLineage")
+  rows             UploadBatchRow[]
+  shiftAssignments ShiftAssignment[]
+  revisions        ShiftAssignmentRevision[]
+  overUnderEntries OverUnderEntry[]
+  staffing         StaffingActivation[]
+  allocations      DailyVLAllocation[]
+
+  @@index([siteId, kind, status, createdAt], map: "upload_batches_site_kind_idx")
+  @@index([uploadedById, createdAt], map: "upload_batches_uploader_idx")
+  @@map("upload_batches")
+}
+
+model UploadBatchRow {
+  id        String          @id @default(cuid())
+  batchId   String          @map("batch_id")
+  rowNumber Int             @map("row_number")
+  raw       Json
+  status    UploadRowStatus
+  messages  Json?
+  createdAt DateTime        @default(now()) @map("created_at")
+
+  batch UploadBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, rowNumber], map: "upload_batch_rows_batch_row_key")
+  @@index([batchId, status], map: "upload_batch_rows_status_idx")
+  @@map("upload_batch_rows")
+}
+
+model ShiftAssignment {
+  id            String      @id @default(cuid())
+  userId        String      @map("user_id")
+  siteId        String      @map("site_id")
+  lobId         String      @map("lob_id")
+  teamId        String      @map("team_id")
+  date          DateTime    @db.Date
+  shiftStart    DateTime?   @map("shift_start")
+  shiftEnd      DateTime?   @map("shift_end")
+  shiftType     ShiftType   @map("shift_type")
+  bucket        ShiftBucket @default(NONE)
+  source        ShiftSource
+  uploadBatchId String?     @map("upload_batch_id")
+  notes         String?
+  voidedAt      DateTime?   @map("voided_at")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  user                 User                      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  site                 Site                      @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  lob                  Lob                       @relation(fields: [lobId], references: [id], onDelete: Restrict)
+  team                 Team                      @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  uploadBatch          UploadBatch?              @relation(fields: [uploadBatchId], references: [id], onDelete: SetNull)
+  revisions            ShiftAssignmentRevision[]
+  swapHolds            SwapAssignmentHold[]
+  swapsAsRequester     ShiftSwapRequest[]        @relation("SwapRequesterAssignment")
+  swapsAsCounterpart   ShiftSwapRequest[]        @relation("SwapCounterpartAssignment")
+  scheduleChanges      ScheduleChangeRequest[]
+
+  @@unique([userId, date], map: "shift_one_live_user_date", where: raw("voided_at IS NULL"))
+  @@index([lobId, date, bucket], map: "shifts_lob_date_bucket_idx")
+  @@index([siteId, date], map: "shifts_site_date_idx")
+  @@index([teamId, date], map: "shifts_team_date_idx")
+  @@index([uploadBatchId], map: "shifts_batch_idx")
+  @@map("shift_assignments")
+}
+
+model ShiftAssignmentRevision {
+  id           String   @id @default(cuid())
+  assignmentId String   @map("assignment_id")
+  batchId      String?  @map("batch_id")
+  actorId      String?  @map("actor_id")
+  action       String
+  before       Json?
+  after        Json?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  assignment ShiftAssignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  batch      UploadBatch?    @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  actor      User?           @relation("RevisionActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([assignmentId, createdAt], map: "shift_revisions_assignment_idx")
+  @@index([batchId], map: "shift_revisions_batch_idx")
+  @@map("shift_assignment_revisions")
+}
+
+model OverUnderEntry {
+  id                  String      @id @default(cuid())
+  batchId             String      @map("batch_id")
+  siteId              String      @map("site_id")
+  lobId               String      @map("lob_id")
+  date                DateTime    @db.Date
+  intervalStartMinute Int         @map("interval_start_minute")
+  intervalEndMinute   Int         @map("interval_end_minute")
+  required            Decimal     @db.Decimal(8, 2)
+  scheduled           Decimal     @db.Decimal(8, 2)
+  variance            Decimal     @db.Decimal(8, 2)
+  derivedBucket       ShiftBucket @map("derived_bucket")
+  createdAt           DateTime    @default(now()) @map("created_at")
+
+  batch UploadBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  site  Site        @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  lob   Lob         @relation(fields: [lobId], references: [id], onDelete: Restrict)
+
+  @@unique([batchId, lobId, date, intervalStartMinute], map: "over_under_batch_interval_key")
+  @@index([lobId, date, derivedBucket], map: "over_under_lob_date_bucket_idx")
+  @@map("over_under_entries")
+}
+
+model StaffingActivation {
+  id            String    @id @default(cuid())
+  siteId        String    @map("site_id")
+  lobId         String    @map("lob_id")
+  date          DateTime  @db.Date
+  batchId       String    @map("batch_id")
+  active        Boolean   @default(false)
+  activatedAt   DateTime  @default(now()) @map("activated_at")
+  deactivatedAt DateTime? @map("deactivated_at")
+
+  site  Site        @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  lob   Lob         @relation(fields: [lobId], references: [id], onDelete: Restrict)
+  batch UploadBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@unique([lobId, date], map: "staffing_one_active_lob_date", where: raw("active = true"))
+  @@index([batchId], map: "staffing_batch_idx")
+  @@index([lobId, date, active], map: "staffing_lob_date_idx")
+  @@map("staffing_activations")
+}
+
+// ---------------------------------------------------------------------------
+// Allocation and leave
+// ---------------------------------------------------------------------------
+
+/// Remaining is derived: bucketSlots - bucketUsed - bucketReserved.
+/// shortfall = max(0, totalSlots - sum of bucket slots)
+/// overAllocatedBy = max(0, sum of bucket slots - totalSlots)
+model DailyVLAllocation {
+  id              String         @id @default(cuid())
+  siteId          String         @map("site_id")
+  lobId           String         @map("lob_id")
+  leaveTypeId     String         @map("leave_type_id")
+  date            DateTime       @db.Date
+  totalSlots      Int            @map("total_slots")
+  openerSlots     Int            @default(0) @map("opener_slots")
+  midSlots        Int            @default(0) @map("mid_slots")
+  closerSlots     Int            @default(0) @map("closer_slots")
+  openerUsed      Int            @default(0) @map("opener_used")
+  midUsed         Int            @default(0) @map("mid_used")
+  closerUsed      Int            @default(0) @map("closer_used")
+  openerReserved  Int            @default(0) @map("opener_reserved")
+  midReserved     Int            @default(0) @map("mid_reserved")
+  closerReserved  Int            @default(0) @map("closer_reserved")
+  shortfall       Int            @default(0)
+  overAllocatedBy Int            @default(0) @map("over_allocated_by")
+  understaffed    Boolean        @default(false)
+  mode            AllocationMode @default(AUTO)
+  strategy        String         @default("LARGEST_REMAINDER_V1")
+  explanation     Json?
+  sourceBatchId   String?        @map("source_batch_id")
+  overriddenById  String?        @map("overridden_by_id")
+  overrideReason  String?        @map("override_reason")
+  overriddenAt    DateTime?      @map("overridden_at")
+  lockedAt        DateTime?      @map("locked_at")
+  lockedById      String?        @map("locked_by_id")
+  publishedAt     DateTime?      @map("published_at")
+  lastComputedAt  DateTime?      @map("last_computed_at")
+  version         Int            @default(0)
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  site         Site               @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  lob          Lob                @relation(fields: [lobId], references: [id], onDelete: Restrict)
+  leaveType    LeaveType          @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  sourceBatch  UploadBatch?       @relation(fields: [sourceBatchId], references: [id], onDelete: SetNull)
+  overriddenBy User?              @relation("AllocationOverrider", fields: [overriddenById], references: [id], onDelete: Restrict)
+  lockedBy     User?              @relation("AllocationLocker", fields: [lockedById], references: [id], onDelete: Restrict)
+  requestDates LeaveRequestDate[]
+
+  @@unique([lobId, leaveTypeId, date], map: "daily_vl_lob_type_date_key")
+  @@index([siteId, date], map: "daily_vl_site_date_idx")
+  @@index([date, mode], map: "daily_vl_date_mode_idx")
+  @@index([date, understaffed], map: "daily_vl_understaffed_idx")
+  @@map("daily_vl_allocations")
+}
+
+model LeaveRequest {
+  id               String             @id @default(cuid())
+  userId           String             @map("user_id")
+  siteId           String             @map("site_id")
+  lobId            String             @map("lob_id")
+  teamId           String             @map("team_id")
+  leaveTypeId      String             @map("leave_type_id")
+  status           LeaveRequestStatus
+  reason           String?
+  decisionById     String?            @map("decision_by_id")
+  decisionNote     String?            @map("decision_note")
+  decisionAt       DateTime?          @map("decision_at")
+  autoApproved     Boolean            @default(false) @map("auto_approved")
+  needsOverride    Boolean            @default(false) @map("needs_override")
+  overrideReason   String?            @map("override_reason")
+  directorApproved Boolean            @default(false) @map("director_approved")
+  idempotencyKey   String?            @unique @map("idempotency_key")
+  policySnapshot   Json?              @map("policy_snapshot")
+  submittedAt      DateTime           @default(now()) @map("submitted_at")
+  slaDueAt         DateTime?          @map("sla_due_at")
+  remindedAt       DateTime?          @map("reminded_at")
+  escalatedAt      DateTime?          @map("escalated_at")
+  expiresAt        DateTime?          @map("expires_at")
+  cancelledAt      DateTime?          @map("cancelled_at")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+
+  user       User               @relation("LeaveRequester", fields: [userId], references: [id], onDelete: Restrict)
+  site       Site               @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  lob        Lob                @relation(fields: [lobId], references: [id], onDelete: Restrict)
+  team       Team               @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  leaveType  LeaveType          @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  decisionBy User?              @relation("LeaveDecisionBy", fields: [decisionById], references: [id], onDelete: Restrict)
+  dates      LeaveRequestDate[]
+  ledger     LeaveBalanceLedger[]
+
+  @@index([userId, status, submittedAt], map: "leave_requests_user_status_idx")
+  @@index([lobId, status, submittedAt], map: "leave_requests_lob_status_idx")
+  @@index([status, slaDueAt], map: "leave_requests_sla_idx")
+  @@index([siteId, status], map: "leave_requests_site_status_idx")
+  @@map("leave_requests")
+}
+
+model LeaveRequestDate {
+  id               String             @id @default(cuid())
+  requestId        String             @map("request_id")
+  userId           String             @map("user_id")
+  siteId           String             @map("site_id")
+  lobId            String             @map("lob_id")
+  date             DateTime           @db.Date
+  bucket           ShiftBucket
+  allocationId     String             @map("allocation_id")
+  status           LeaveRequestStatus
+  queuedAt         DateTime?          @map("queued_at")
+  waitlistPosition Int?               @map("waitlist_position")
+  releasedAt       DateTime?          @map("released_at")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+
+  request    LeaveRequest      @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  user       User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  site       Site              @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  allocation DailyVLAllocation @relation(fields: [allocationId], references: [id], onDelete: Restrict)
+
+  @@unique([requestId, date], map: "leave_request_dates_request_date_key")
+  @@unique([userId, date], map: "leave_dates_one_active_user_day", where: raw("status IN ('PENDING', 'APPROVED', 'WAITLISTED')"))
+  @@index([lobId, date, bucket, status, queuedAt], map: "leave_dates_waitlist_idx")
+  @@index([allocationId], map: "leave_dates_allocation_idx")
+  @@map("leave_request_dates")
+}
+
+// ---------------------------------------------------------------------------
+// Swaps (phase 8). The schema lands now so later work does not reshape history.
+// ---------------------------------------------------------------------------
+
+model ShiftSwapRequest {
+  id                      String     @id @default(cuid())
+  siteId                  String     @map("site_id")
+  lobId                   String     @map("lob_id")
+  kind                    SwapKind
+  requesterId             String     @map("requester_id")
+  counterpartId           String     @map("counterpart_id")
+  requesterAssignmentId   String     @map("requester_assignment_id")
+  counterpartAssignmentId String     @map("counterpart_assignment_id")
+  status                  SwapStatus @default(PENDING)
+  reason                  String?
+  decisionById            String?    @map("decision_by_id")
+  decisionNote            String?    @map("decision_note")
+  decisionAt              DateTime?  @map("decision_at")
+  createdAt               DateTime   @default(now()) @map("created_at")
+  updatedAt               DateTime   @updatedAt @map("updated_at")
+
+  site                  Site            @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  lob                   Lob             @relation(fields: [lobId], references: [id], onDelete: Restrict)
+  requester             User            @relation("SwapRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  counterpart           User            @relation("SwapCounterpart", fields: [counterpartId], references: [id], onDelete: Restrict)
+  decisionBy            User?           @relation("SwapDecisionBy", fields: [decisionById], references: [id], onDelete: Restrict)
+  requesterAssignment   ShiftAssignment @relation("SwapRequesterAssignment", fields: [requesterAssignmentId], references: [id], onDelete: Restrict)
+  counterpartAssignment ShiftAssignment @relation("SwapCounterpartAssignment", fields: [counterpartAssignmentId], references: [id], onDelete: Restrict)
+  holds                 SwapAssignmentHold[]
+
+  @@index([lobId, status, createdAt], map: "swaps_lob_status_idx")
+  @@index([requesterId, status], map: "swaps_requester_idx")
+  @@index([counterpartId, status], map: "swaps_counterpart_idx")
+  @@map("shift_swap_requests")
+}
+
+/// One open swap per assignment, whether the agent is requester or counterpart.
+model SwapAssignmentHold {
+  assignmentId String   @id @map("assignment_id")
+  swapId       String   @map("swap_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  assignment ShiftAssignment  @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  swap       ShiftSwapRequest @relation(fields: [swapId], references: [id], onDelete: Cascade)
+
+  @@index([swapId], map: "swap_holds_swap_idx")
+  @@map("swap_assignment_holds")
+}
+
+/// Agent-requested schedule change reviewed by ops (optional) then scheduler with OU impact.
+model ScheduleChangeRequest {
+  id               String               @id @default(cuid())
+  siteId           String               @map("site_id")
+  lobId            String               @map("lob_id")
+  teamId           String               @map("team_id")
+  requesterId      String               @map("requester_id")
+  assignmentId     String               @map("assignment_id")
+  proposedType     ShiftType            @map("proposed_type")
+  proposedBucket   ShiftBucket          @map("proposed_bucket")
+  proposedStart    DateTime?            @map("proposed_start")
+  proposedEnd      DateTime?            @map("proposed_end")
+  reason           String
+  status           ScheduleChangeStatus @default(PENDING)
+  beforeOuSummary  Json?                @map("before_ou_summary")
+  afterOuSummary   Json?                @map("after_ou_summary")
+  decisionById     String?              @map("decision_by_id")
+  decisionNote     String?              @map("decision_note")
+  decisionAt       DateTime?            @map("decision_at")
+  createdAt        DateTime             @default(now()) @map("created_at")
+  updatedAt        DateTime             @updatedAt @map("updated_at")
+
+  site       Site            @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  lob        Lob             @relation(fields: [lobId], references: [id], onDelete: Restrict)
+  team       Team            @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  requester  User            @relation("ScheduleChangeRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  assignment ShiftAssignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  decisionBy User?           @relation("ScheduleChangeDecisionBy", fields: [decisionById], references: [id], onDelete: Restrict)
+
+  @@index([siteId, status, createdAt], map: "schedule_changes_site_status_idx")
+  @@index([requesterId, status], map: "schedule_changes_requester_idx")
+  @@index([assignmentId], map: "schedule_changes_assignment_idx")
+  @@map("schedule_change_requests")
+}
+
+// ---------------------------------------------------------------------------
+// Notifications, audit, settings
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id                String              @id @default(cuid())
+  userId            String              @map("user_id")
+  channel           NotificationChannel
+  template          String
+  payload           Json
+  status            NotificationStatus  @default(QUEUED)
+  idempotencyKey    String              @unique @map("idempotency_key")
+  entityType        String?             @map("entity_type")
+  entityId          String?             @map("entity_id")
+  toEmail           String?             @map("to_email")
+  usedPersonalEmail Boolean?            @map("used_personal_email")
+  resendMessageId   String?             @map("resend_message_id")
+  sentAt            DateTime?           @map("sent_at")
+  deliveredAt       DateTime?           @map("delivered_at")
+  readAt            DateTime?           @map("read_at")
+  error             String?
+  attemptCount      Int                 @default(0) @map("attempt_count")
+  nextRetryAt       DateTime?           @map("next_retry_at")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, channel, createdAt], map: "notifications_user_idx")
+  @@index([status, nextRetryAt], map: "notifications_retry_idx")
+  @@index([resendMessageId], map: "notifications_resend_idx")
+  @@index([entityType, entityId, template], map: "notifications_entity_idx")
+  @@map("notifications")
+}
+
+model NotificationPreference {
+  id           String   @id @default(cuid())
+  userId       String   @map("user_id")
+  category     String
+  emailEnabled Boolean  @default(true) @map("email_enabled")
+  inAppEnabled Boolean  @default(true) @map("in_app_enabled")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category], map: "notification_prefs_user_category_key")
+  @@map("notification_preferences")
+}
+
+model EmailTemplate {
+  id          String   @id @default(cuid())
+  siteId      String   @map("site_id")
+  key         String
+  subject     String
+  preheader   String?
+  introMd     String?  @map("intro_md")
+  enabled     Boolean  @default(true)
+  updatedById String?  @map("updated_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  site      Site  @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  updatedBy User? @relation("TemplateEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@unique([siteId, key], map: "email_templates_site_key")
+  @@map("email_templates")
+}
+
+model ResendWebhookEvent {
+  id              String    @id @default(cuid())
+  eventId         String    @unique @map("event_id")
+  type            String
+  resendMessageId String?   @map("resend_message_id")
+  errorSummary    String?   @map("error_summary")
+  processedAt     DateTime? @map("processed_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  @@index([resendMessageId], map: "resend_events_message_idx")
+  @@map("resend_webhook_events")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?  @map("actor_id")
+  actorRole  Role?    @map("actor_role")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  siteId     String?  @map("site_id")
+  lobId      String?  @map("lob_id")
+  reason     String?
+  before     Json?
+  after      Json?
+  ip         String?
+  userAgent  String?  @map("user_agent")
+  requestId  String?  @map("request_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+  site  Site? @relation(fields: [siteId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId, createdAt], map: "audit_entity_idx")
+  @@index([actorId, createdAt], map: "audit_actor_idx")
+  @@index([siteId, createdAt], map: "audit_site_idx")
+  @@index([action, createdAt], map: "audit_action_idx")
+  @@map("audit_logs")
+}
+
+model SystemSetting {
+  id          String   @id @default(cuid())
+  siteId      String   @map("site_id")
+  key         String
+  value       Json
+  updatedById String?  @map("updated_by_id")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  site      Site  @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  updatedBy User? @relation("SettingEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@unique([siteId, key], map: "system_settings_site_key")
+  @@map("system_settings")
+}
+
+model RateLimitBucket {
+  key         String
+  windowStart DateTime @map("window_start")
+  count       Int      @default(0)
+
+  @@id([key, windowStart])
+  @@map("rate_limit_buckets")
+}

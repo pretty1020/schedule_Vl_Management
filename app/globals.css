@@ -1,26 +1,75 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* WFM Commons brand */
+  --navy: #002d62;
+  --sky: #00aeef;
+  --lime: #7ac143;
+  --commons-blue: #2f6fb3;
+
+  --background: #f3f6fa;
+  --foreground: #0f1b2d;
+  --card: #ffffff;
+  --muted: #5b6b7c;
+  --line: #e2e8f0;
+  --accent: var(--sky);
+  --accent-strong: var(--navy);
+  --success: var(--lime);
+  --warn: #e3a008;
+  --danger: #d64545;
+  --sidebar: #001433;
+  --sidebar-text: #d7e8f7;
+  --sidebar-muted: #8aa4c0;
+  --ring: color-mix(in srgb, var(--sky) 55%, white);
+
+  --shadow-sm: 0 1px 2px rgb(15 27 45 / 0.04);
+  --shadow-md: 0 10px 30px rgb(15 27 45 / 0.06);
+  --radius-panel: 1.125rem;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-navy: var(--navy);
+  --color-sky: var(--sky);
+  --color-lime: var(--lime);
+  --color-success: var(--success);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-text: var(--sidebar-text);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --font-sans: var(--font-sans-family);
+  --font-mono: var(--font-mono-family);
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(1200px 480px at 8% -10%, rgb(0 174 239 / 0.09), transparent 55%),
+    radial-gradient(900px 420px at 100% 0%, rgb(0 45 98 / 0.05), transparent 50%),
+    var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--sky) 28%, white);
+  color: var(--navy);
+}
+
+.brand-circuit {
+  background-image:
+    linear-gradient(rgb(215 224 234 / 0.55) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(215 224 234 / 0.55) 1px, transparent 1px);
+  background-size: 24px 24px;
 }

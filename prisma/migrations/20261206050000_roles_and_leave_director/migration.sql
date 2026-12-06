@@ -1,0 +1,12 @@
+-- Expanded ops / WFM roles
+ALTER TYPE "role" ADD VALUE IF NOT EXISTS 'OPS_TEAM_LEAD';
+ALTER TYPE "role" ADD VALUE IF NOT EXISTS 'OPS_MANAGER';
+ALTER TYPE "role" ADD VALUE IF NOT EXISTS 'DIRECTOR';
+ALTER TYPE "role" ADD VALUE IF NOT EXISTS 'WFM_LEADER';
+
+-- Director escalation step for leave
+ALTER TYPE "leave_request_status" ADD VALUE IF NOT EXISTS 'AWAITING_DIRECTOR';
+
+ALTER TABLE "leave_requests" ADD COLUMN IF NOT EXISTS "needs_override" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "leave_requests" ADD COLUMN IF NOT EXISTS "override_reason" TEXT;
+ALTER TABLE "leave_requests" ADD COLUMN IF NOT EXISTS "director_approved" BOOLEAN NOT NULL DEFAULT false;
