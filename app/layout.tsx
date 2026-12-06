@@ -22,7 +22,12 @@ export const metadata: Metadata = {
   description:
     "Scheduling and leave management for agents, operations, schedulers, and admins — with automated notifications.",
   icons: {
-    icon: "/brand/wfm-commons-logo.png",
+    icon: [
+      { url: "/brand/wfm-commons-icon.png", type: "image/png", sizes: "512x512" },
+      { url: "/icon.png", type: "image/png", sizes: "32x32" },
+    ],
+    apple: [{ url: "/apple-icon.png", type: "image/png", sizes: "180x180" }],
+    shortcut: "/brand/wfm-commons-icon.png",
   },
 };
 
