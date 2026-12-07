@@ -1,10 +1,8 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { signOut } from "@/auth";
 
-/** Fallback server sign-out. UI uses the client SignOutButton for faster feedback. */
+/** Server-side sign-out used by forms / progressive enhancement. */
 export async function signOutAction() {
-  await signOut({ redirect: false });
-  redirect("/login");
+  await signOut({ redirectTo: "/login" });
 }

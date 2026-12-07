@@ -1,38 +1,21 @@
 "use client";
 
 import { useState } from "react";
+import { signOut } from "next-auth/react";
 import { SecondaryButton } from "@/components/buttons";
-
-async function clearSessionCookie() {
-  const csrf = await fetch("/api/auth/csrf", { cache: "no-store" }).then((response) => response.json());
-  await fetch("/api/auth/signout", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      csrfToken: String(csrf.csrfToken ?? ""),
-      callbackUrl: "/login",
-      json: "true",
-    }),
-    cache: "no-store",
-    redirect: "manual",
-  });
-}
 
 export function SignOutButton({ className }: { className?: string }) {
   const [pending, setPending] = useState(false);
 
-  function signOutNow() {
+  async function signOutNow() {
     if (pending) return;
     setPending(true);
-
-    const work = clearSessionCookie().catch(() => undefined);
-    // Never leave the user stuck on "Signing out…": cap wait, then hard-navigate.
-    void Promise.race([
-      work,
-      new Promise((resolve) => setTimeout(resolve, 1500)),
-    ]).finally(() => {
-      window.location.href = "/login";
-    });
+    try {
+      await signOut({ callbackUrl: "/login", redirect: true });
+    } catch {
+      // If the client helper fails, force a hard navigation to the Auth.js sign-out route.
+      window.location.href = "/api/auth/signout?callbackUrl=/login";
+    }
   }
 
   return (
@@ -40,7 +23,9 @@ export function SignOutButton({ className }: { className?: string }) {
       type="button"
       pending={pending}
       pendingLabel="Signing out…"
-      onClick={signOutNow}
+      onClick={() => {
+        void signOutNow();
+      }}
       className={className}
     >
       Sign out
