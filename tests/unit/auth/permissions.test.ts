@@ -64,6 +64,7 @@ describe("proxyRedirect", () => {
     expect(proxyRedirect({ pathname: "/schedule", loggedIn: false })).toBe(
       "/login?callbackUrl=%2Fschedule",
     );
+    expect(proxyRedirect({ pathname: "/", loggedIn: false })).toBeNull();
     expect(proxyRedirect({ pathname: "/login", loggedIn: true, role: "AGENT" })).toBe("/schedule");
     expect(proxyRedirect({ pathname: "/api/health", loggedIn: false })).toBeNull();
   });

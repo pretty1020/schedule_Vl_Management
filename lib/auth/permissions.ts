@@ -224,7 +224,8 @@ const PROTECTED_PREFIXES = [
 // /console/dashboard is covered by /console prefix.
 
 export function isProtectedPath(pathname: string): boolean {
-  return pathname === "/" || PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  // `/` is the public marketing + demo-tour landing for logged-out visitors.
+  return PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
 /** Returns a redirect path, or null when the request may continue. */
@@ -250,8 +251,7 @@ export function proxyRedirect(input: {
   }
 
   if (isProtectedPath(pathname) && !loggedIn) {
-    const callback = pathname === "/" ? "" : `?callbackUrl=${encodeURIComponent(pathname)}`;
-    return `/login${callback}`;
+    return `/login?callbackUrl=${encodeURIComponent(pathname)}`;
   }
 
   if (!loggedIn || !role) return null;

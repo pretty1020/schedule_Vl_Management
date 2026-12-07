@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/app/login/login-form";
 import { BrandLogo } from "@/components/brand-logo";
@@ -75,6 +76,23 @@ export default async function LoginPage({
             coverage, and shift swaps — with automated notifications when something changes.
           </p>
 
+          <div className="mt-8 rounded-2xl border border-sky/30 bg-gradient-to-br from-[color-mix(in_srgb,var(--sky)_14%,white)] via-card to-[color-mix(in_srgb,var(--lime)_10%,white)] p-5 shadow-[var(--shadow-md)]">
+            <p className="text-[0.7rem] font-bold tracking-[0.16em] text-sky uppercase">New · 360° demo tour</p>
+            <h2 className="mt-2 text-xl font-extrabold tracking-tight text-navy">
+              Explore the full product without signing in
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-muted">
+              Walk schedules, leave slots vs overrides, staffing, swaps, and leadership analytics — plus benefits for
+              users and the organization.
+            </p>
+            <Link
+              href="/#demo-tour"
+              className="mt-4 inline-flex items-center justify-center rounded-xl bg-navy px-4 py-2.5 text-sm font-semibold text-white shadow-[var(--shadow-sm)] transition hover:bg-[color-mix(in_srgb,var(--navy)_88%,black)]"
+            >
+              Take the 360° tour
+            </Link>
+          </div>
+
           <div className="mt-8 grid max-w-xl gap-3">
             {FEATURES.map((feature) => (
               <div
@@ -121,6 +139,16 @@ export default async function LoginPage({
               ))}
             </div>
           </div>
+          <div className="mt-6 rounded-2xl border border-sky/25 bg-[color-mix(in_srgb,var(--sky)_10%,white)] p-4 lg:hidden">
+            <p className="text-[0.68rem] font-bold tracking-[0.14em] text-sky uppercase">360° demo tour</p>
+            <p className="mt-1 text-sm text-muted">See the full product walkthrough before signing in.</p>
+            <Link
+              href="/#demo-tour"
+              className="mt-3 inline-flex w-full items-center justify-center rounded-xl bg-navy px-4 py-2.5 text-sm font-semibold text-white"
+            >
+              Take the tour
+            </Link>
+          </div>
           <p className="mt-6 text-[0.7rem] font-bold tracking-[0.18em] text-sky uppercase lg:mt-0">
             Welcome to WFM Commons
           </p>
@@ -128,6 +156,13 @@ export default async function LoginPage({
           <p className="mt-2 text-sm leading-6 text-muted">
             Use your work email. Leave and swap updates also go to the personal email on your profile when notifications
             are enabled.
+          </p>
+          <p className="mt-3 hidden text-sm text-muted lg:block">
+            Prefer a walkthrough first?{" "}
+            <Link href="/#demo-tour" className="font-semibold text-sky underline-offset-2 hover:underline">
+              Take the 360° demo tour
+            </Link>
+            .
           </p>
           <LoginForm
             callbackUrl={callbackUrl}

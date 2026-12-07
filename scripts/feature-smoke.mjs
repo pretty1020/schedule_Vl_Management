@@ -59,7 +59,21 @@ const scheduler = await login("scheduler.care@wfm.local");
 const director = await login("director@wfm.local");
 const admin = await login(adminEmail, adminPassword);
 
+const publicHome = await fetch(`${base}/`, { redirect: "manual" });
+const publicHtml = publicHome.status === 200 ? await publicHome.text() : "";
 const results = [
+  {
+    path: "/",
+    status: publicHome.status,
+    ok:
+      publicHome.status === 200 &&
+      publicHtml.includes("360") &&
+      publicHtml.includes("demo tour"),
+    missing:
+      publicHome.status === 200
+        ? ["360", "demo tour"].filter((m) => !publicHtml.toLowerCase().includes(m.toLowerCase()))
+        : ["expected 200"],
+  },
   await check(agent, "/profile", ["My profile", "Supervisor", "Care Lead"]),
   await check(agent, "/schedule", ["My schedule", "WORK", "Supervisor"]),
   await check(lead, "/profile", ["My profile", "Director+", "Manila Director+"]),
