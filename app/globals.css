@@ -73,3 +73,18 @@ body {
     linear-gradient(90deg, rgb(215 224 234 / 0.55) 1px, transparent 1px);
   background-size: 24px 24px;
 }
+
+@keyframes tour-fade-slide {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tour-fade-slide {
+  animation: tour-fade-slide 420ms ease-out;
+}

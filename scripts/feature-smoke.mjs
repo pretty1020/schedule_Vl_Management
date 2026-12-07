@@ -67,11 +67,16 @@ const results = [
     status: publicHome.status,
     ok:
       publicHome.status === 200 &&
-      publicHtml.includes("360") &&
-      publicHtml.includes("demo tour"),
+      publicHtml.toLowerCase().includes("interactive product tour") &&
+      !publicHtml.includes("Neon-ready"),
     missing:
       publicHome.status === 200
-        ? ["360", "demo tour"].filter((m) => !publicHtml.toLowerCase().includes(m.toLowerCase()))
+        ? [
+            ...(!publicHtml.toLowerCase().includes("interactive product tour")
+              ? ["interactive product tour"]
+              : []),
+            ...(publicHtml.includes("Neon-ready") ? ["remove Neon-ready"] : []),
+          ]
         : ["expected 200"],
   },
   await check(agent, "/profile", ["My profile", "Supervisor", "Care Lead"]),

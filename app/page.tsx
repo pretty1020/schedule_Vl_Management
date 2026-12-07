@@ -37,11 +37,11 @@ export default async function HomePage() {
             Scheduling & leave management
           </p>
           <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-navy sm:text-6xl">
-            See the whole workforce system — before you sign in.
+            A premium tour of how your workforce stays covered.
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-muted sm:text-lg">
-            A catchy 360° walkthrough of schedules, VL leave, swaps, staffing, approvals, and leadership analytics —
-            built for agents, operations, schedulers, and directors.
+            Interact with schedules, leave, swaps, staffing, and leadership views — written for people on the floor,
+            not for the plumbing behind the app.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <a
