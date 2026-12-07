@@ -298,9 +298,6 @@ export function DemoTour({ autoStart = false }: { autoStart?: boolean }) {
             <span className="rounded-full bg-[color-mix(in_srgb,var(--sky)_16%,white)] px-3 py-1 text-[0.68rem] font-bold tracking-[0.14em] text-navy uppercase">
               Live demo tour
             </span>
-            <span className="rounded-full border border-line bg-white px-3 py-1 text-[0.68rem] font-semibold text-muted">
-              No login required
-            </span>
           </div>
 
           <p className="mt-5 text-[0.7rem] font-bold tracking-[0.16em] text-sky uppercase">{step.eyebrow}</p>
